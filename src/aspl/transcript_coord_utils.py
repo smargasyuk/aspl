@@ -1,5 +1,5 @@
 from dataclasses import replace
-from . import events, transcripts
+from . import events
 
 
 def _stranded_sites_leq(a: events.SpliceSite, b: events.SpliceSite):
@@ -39,18 +39,18 @@ def _cut_exon_twosites(
     return ec2
 
 
-def cut_transcript(
-    t: transcripts.Transcript,
-    s1: events.SpliceSite | None,
-    s2: events.SpliceSite | None,
-):
-    exons_new = [_cut_exon_twosites(e, s1, s2) for e in t.iter_exons()]
-    return transcripts.Transcript.from_exons([e for e in exons_new if e is not None])
+# def cut_transcript(
+#     t: 'transcripts.Transcript',
+#     s1: events.SpliceSite | None,
+#     s2: events.SpliceSite | None,
+# ):
+#     exons_new = [_cut_exon_twosites(e, s1, s2) for e in t.iter_exons()]
+#     return transcripts.Transcript.from_exons([e for e in exons_new if e is not None])
 
 
-def insert_exon_into_transcript(t: transcripts.Transcript, e: events.Exon):
-    strand = e.siteB.strand
-    sorting_key = lambda x: x.coord if strand == events.Strand.PLUS else -x.coord
-    return transcripts.Transcript(
-        sorted(t.splice_sites + [e.siteB, e.siteC], key=sorting_key)
-    )
+# def insert_exon_into_transcript(t: 'transcripts.Transcript', e: events.Exon):
+#     strand = e.siteB.strand
+#     sorting_key = lambda x: x.coord if strand == events.Strand.PLUS else -x.coord
+#     return transcripts.Transcript(
+#         sorted(t.splice_sites + [e.siteB, e.siteC], key=sorting_key)
+#     )

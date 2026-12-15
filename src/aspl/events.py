@@ -51,6 +51,15 @@ class SpliceSite(PointCoordinate):
     def is_valid(self):
         return True
 
+    # def __lt__(self, other):
+    #     if not isinstance(other, SpliceSite):
+    #         return NotImplemented
+    #     if (self.seqname != other.seqname) | (self.strand != other.strand):
+    #         return NotImplemented
+    #     if self.strand == Strand.PLUS:
+    #         return self.coord < other.coord
+    #     return self.coord > other.coord
+
 
 class SplicingSubPath(ABC):
     splice_site_types: ClassVar[list[SpliceSiteType]] = []
