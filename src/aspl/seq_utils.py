@@ -9,7 +9,7 @@ from .events import (
     Exon,
 )
 from collections.abc import Iterable
-# from .transcripts import Transcript
+import re
 
 COMPLEMENT = {"A": "T", "G": "C", "C": "G", "T": "A", "N": "N"}
 
@@ -109,7 +109,8 @@ def _last_uppercase(s):
 
 
 def is_poison_by_50nt(translation_with_splice_marks: str):
-    end_position = translation_with_splice_marks.find("*")
+    match = re.search(r"[*#]", translation_with_splice_marks)
+    end_position = match.start() if match else -1
     if end_position == -1:
         return False
     last_splice_position = _last_uppercase(translation_with_splice_marks)
