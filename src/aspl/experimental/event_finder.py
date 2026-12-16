@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
-from .transcripts import Transcript, get_windows
+from ..transcripts import Transcript, get_windows
 from collections import Counter, UserList
 import itertools
-from .events import SpliceSite, SpliceJunction, SpliceSiteType, Strand
+from ..events import SpliceSite, SpliceJunction, SpliceSiteType, Strand
 import networkx as nx
 from networkx.algorithms.connectivity import build_auxiliary_node_connectivity
 from networkx.algorithms.flow.utils import build_residual_network

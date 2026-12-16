@@ -1,5 +1,5 @@
 from typing import Callable
-from .events import IntervalCoordinate, Strand
+from ..events import IntervalCoordinate, Strand
 import numpy as np
 
 RelativeCoordinates = tuple[int, int]

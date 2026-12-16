@@ -1,10 +1,10 @@
 from collections import defaultdict
 from typing import Any, TypeVar
 import polars as pl
-from .transcripts import Transcript, TranslatableTranscript
-from .events import SpliceSite
-from .formatters import UnderscoreSeparated
-from .seq_utils import FastaFile
+from ..transcripts import Transcript, TranslatableTranscript
+from ..events import SpliceSite
+from ..formatters import UnderscoreSeparated
+from ..seq_utils import FastaFile
 from .event_finder import SpliceSitePath, RawEvent
 
 ufmt = UnderscoreSeparated()

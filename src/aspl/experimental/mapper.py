@@ -2,7 +2,7 @@ import dataclasses
 from abc import ABC, abstractmethod
 from typing import TypeVar, override
 import polars as pl
-from .events import (
+from ..events import (
     SpliceSite,
     SpliceJunction,
     CassetteExon,
@@ -11,8 +11,8 @@ from .events import (
     Exon,
     Strand,
 )
-from .transcripts import Transcript
-from .formatters import UnderscoreSeparated
+from ..transcripts import Transcript
+from ..formatters import UnderscoreSeparated
 from liftover import ChainFile, get_lifter
 
 T = TypeVar("T", CassetteExon, SpliceJunction, Exon, Transcript)
