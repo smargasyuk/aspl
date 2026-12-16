@@ -78,6 +78,7 @@ def test_poison_star():
     seq = "aaaaGAaaaaAaaa*" + "ae" * 20 + "#aaa"
     assert seq_utils.is_poison_by_50nt(seq)
 
+
 def test_poison_hash():
     seq = "aaaaGAaaaaAaaa#" + "ae" * 20 + "#aaa"
     assert seq_utils.is_poison_by_50nt(seq)

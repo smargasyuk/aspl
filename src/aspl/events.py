@@ -51,7 +51,7 @@ class SpliceSite(PointCoordinate):
     def is_valid(self):
         return True
 
-    def __lt__(self, other: 'SpliceSite'):
+    def __lt__(self, other: "SpliceSite"):
         if not isinstance(other, SpliceSite):
             return NotImplemented
         if (self.seqname != other.seqname) | (self.strand != other.strand):

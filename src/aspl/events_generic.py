@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
-from .events import CassetteExon, SpliceSite,  SpliceSiteType, Strand, SpliceJunction
+from .events import CassetteExon, SpliceSite, SpliceSiteType, Strand, SpliceJunction
 from .transcripts import get_windows
 
 SpliceSitePath = tuple[SpliceSite, ...]
@@ -9,7 +9,7 @@ SpliceSitePath = tuple[SpliceSite, ...]
 
 def get_junctions_from_path(path: SpliceSitePath):
     ss_seq = path if path[0].type == SpliceSiteType.DONOR else path[1:]
-    for (s1, s2) in get_windows(ss_seq, 2, 2):
+    for s1, s2 in get_windows(ss_seq, 2, 2):
         yield SpliceJunction(s1, s2)
 
 
@@ -49,11 +49,8 @@ class RawEvent:
 
             if path[0] != self.node1 or path[-1] != self.node2:
                 raise ValueError("All paths must share event boundaries")
-                
-        canonical_paths = tuple(sorted(
-            set(self.paths),
-            key=path_key
-        ))
+
+        canonical_paths = tuple(sorted(set(self.paths), key=path_key))
         object.__setattr__(self, "paths", canonical_paths)
 
     def path_type_signature(self) -> str:
@@ -66,10 +63,7 @@ class RawEvent:
         representation = {
             "node1": splice_site_key(self.node1),
             "node2": splice_site_key(self.node2),
-            "paths": [
-                [splice_site_key(ss) for ss in path]
-                for path in self.paths
-            ],
+            "paths": [[splice_site_key(ss) for ss in path] for path in self.paths],
         }
 
         serialized = json.dumps(
@@ -90,13 +84,13 @@ def _cassette_exon_to_event(ce: CassetteExon) -> RawEvent:
         (
             (ce.siteA, ce.siteD),
             (ce.siteA, ce.siteB, ce.siteC, ce.siteD),
-        )
+        ),
     )
-    
+
 
 @dataclass
 class EventFormatter:
-    separator: str = '\t'
+    separator: str = "\t"
 
     def format(self, as_event: RawEvent) -> str:
         paths_sorted = as_event.paths
@@ -120,19 +114,29 @@ class EventFormatter:
         seqname = fields[0]
         strand = Strand(fields[3])
         site_type_dict = digit_to_site_type
-        path_site_types = [[SpliceSiteType(site_type_dict[sst]) for sst in path] for path in fields[5].split(":")]
-        path_coords = [[int(sscoord) for sscoord in path.split(",")] for path in fields[6].split(":")]
+        path_site_types = [
+            [SpliceSiteType(site_type_dict[sst]) for sst in path]
+            for path in fields[5].split(":")
+        ]
+        path_coords = [
+            [int(sscoord) for sscoord in path.split(",")]
+            for path in fields[6].split(":")
+        ]
 
         paths = []
         for path_idx in range(int(fields[4])):
             path = []
             if len(path_coords[path_idx]) != len(path_site_types[path_idx]):
-                raise ValueError("Path coordinates and site types have different lengths")
-            for path_coord, path_site_type in zip(path_coords[path_idx], path_site_types[path_idx]):
+                raise ValueError(
+                    "Path coordinates and site types have different lengths"
+                )
+            for path_coord, path_site_type in zip(
+                path_coords[path_idx], path_site_types[path_idx]
+            ):
                 path.append(SpliceSite(seqname, path_coord, strand, path_site_type))
             paths.append(tuple(path))
         return RawEvent(paths[0][0], paths[0][-1], tuple(paths))
-    
+
     def parse(self, as_event_str: str) -> RawEvent:
         fields = as_event_str.split(self.separator)
         return self._parse_list(fields)

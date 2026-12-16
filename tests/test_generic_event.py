@@ -3,23 +3,57 @@ from aspl.events import SpliceSite, SpliceSiteType, Strand, CassetteExon
 from aspl.formatters import UnderscoreSeparated
 from dataclasses import replace
 
-
 test_event = RawEvent(
-    node1=SpliceSite(seqname='chrX', coord=276394, strand=Strand.PLUS, type=SpliceSiteType.DONOR),
-    node2=SpliceSite(seqname='chrX', coord=284167, strand=Strand.PLUS, type=SpliceSiteType.ACCEPTOR), 
+    node1=SpliceSite(
+        seqname="chrX", coord=276394, strand=Strand.PLUS, type=SpliceSiteType.DONOR
+    ),
+    node2=SpliceSite(
+        seqname="chrX", coord=284167, strand=Strand.PLUS, type=SpliceSiteType.ACCEPTOR
+    ),
     paths=(
         (
-            SpliceSite(seqname='chrX', coord=276394, strand=Strand.PLUS, type=SpliceSiteType.DONOR),
-            SpliceSite(seqname='chrX', coord=284167, strand=Strand.PLUS, type=SpliceSiteType.ACCEPTOR)
-        ), 
+            SpliceSite(
+                seqname="chrX",
+                coord=276394,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.DONOR,
+            ),
+            SpliceSite(
+                seqname="chrX",
+                coord=284167,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.ACCEPTOR,
+            ),
+        ),
         (
-            SpliceSite(seqname='chrX', coord=276394, strand=Strand.PLUS, type=SpliceSiteType.DONOR), 
-            SpliceSite(seqname='chrX', coord=281482, strand=Strand.PLUS, type=SpliceSiteType.ACCEPTOR), 
-            SpliceSite(seqname='chrX', coord=281684, strand=Strand.PLUS, type=SpliceSiteType.DONOR), 
-            SpliceSite(seqname='chrX', coord=284167, strand=Strand.PLUS, type=SpliceSiteType.ACCEPTOR)
-        )
-    )
+            SpliceSite(
+                seqname="chrX",
+                coord=276394,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.DONOR,
+            ),
+            SpliceSite(
+                seqname="chrX",
+                coord=281482,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.ACCEPTOR,
+            ),
+            SpliceSite(
+                seqname="chrX",
+                coord=281684,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.DONOR,
+            ),
+            SpliceSite(
+                seqname="chrX",
+                coord=284167,
+                strand=Strand.PLUS,
+                type=SpliceSiteType.ACCEPTOR,
+            ),
+        ),
+    ),
 )
+
 
 def test_path_sorting():
     fmt = EventFormatter()
@@ -34,7 +68,10 @@ def test_exact_representation():
     fmt = EventFormatter()
     e1 = test_event
 
-    assert fmt.format(e1) == 'chrX\t276394\t284167\t+\t2\t53:5353\t276394,284167:276394,281482,281684,284167'
+    assert (
+        fmt.format(e1)
+        == "chrX\t276394\t284167\t+\t2\t53:5353\t276394,284167:276394,281482,281684,284167"
+    )
 
 
 def test_round_trip():
@@ -48,12 +85,12 @@ def test_round_trip():
 
 def test_event_id():
     e1 = test_event
-    true_event_id = 'f70bd9fa71ef201a2b48c403a2607124'
+    true_event_id = "f70bd9fa71ef201a2b48c403a2607124"
     assert e1.event_id == true_event_id
 
 
 def test_ce_conversion():
     e1 = test_event
     ufmt = UnderscoreSeparated()
-    ce = ufmt.parse('chrX_276394_281482_281684_284167_+', CassetteExon)
+    ce = ufmt.parse("chrX_276394_281482_281684_284167_+", CassetteExon)
     assert _cassette_exon_to_event(ce) == e1

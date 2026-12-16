@@ -14,10 +14,9 @@ def get_windows(data: Sequence[T], size: int, step: int):
         yield data[i : i + size]
 
 
-
 @dataclass(frozen=True)
 class Transcript:
-    splice_sites: tuple[events.SpliceSite, ...] # treats terminal sites as splice sites
+    splice_sites: tuple[events.SpliceSite, ...]  # treats terminal sites as splice sites
 
     @property
     def splice_site_types(self):
@@ -77,13 +76,15 @@ class Transcript:
 
         for s1, s2 in ss_pairs:
             yield events.SpliceJunction(s1, s2)
-    
-    def replace_at_position(self, new_path: Sequence[events.SpliceSite], start_idx: int, len_to_replace: int):
+
+    def replace_at_position(
+        self, new_path: Sequence[events.SpliceSite], start_idx: int, len_to_replace: int
+    ):
         """Replaces a group of splice sites starting at start_idx and spanning len_to_replace with another group new_path"""
         new_splice_sites = [
             *self.splice_sites[:start_idx],
             *new_path,
-            *self.splice_sites[start_idx + len_to_replace:]
+            *self.splice_sites[start_idx + len_to_replace :],
         ]
         return replace(self, splice_sites=tuple(new_splice_sites))
 
@@ -94,8 +95,12 @@ class Transcript:
     ):
         """s1 and s2 are cut points in genomic coordinates, ordered 5' to 3' in transcript direction."""
         exons_new = [_cut_exon_twosites(e, s1, s2) for e in self.iter_exons()]
-        return replace(self, splice_sites=[ss for e in exons_new if e is not None for ss in e.splice_sites])
-
+        return replace(
+            self,
+            splice_sites=[
+                ss for e in exons_new if e is not None for ss in e.splice_sites
+            ],
+        )
 
 
 @dataclass(frozen=True)
