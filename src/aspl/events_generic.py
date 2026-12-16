@@ -1,9 +1,16 @@
 from dataclasses import dataclass
 import hashlib
 import json
-from .events import SpliceSite,  SpliceSiteType, Strand
+from .events import CassetteExon, SpliceSite,  SpliceSiteType, Strand, SpliceJunction
+from .transcripts import get_windows
 
 SpliceSitePath = tuple[SpliceSite, ...]
+
+
+def get_junctions_from_path(path: SpliceSitePath):
+    ss_seq = path if path[0].type == SpliceSiteType.DONOR else path[1:]
+    for (s1, s2) in get_windows(ss_seq, 2, 2):
+        yield SpliceJunction(s1, s2)
 
 
 site_type_to_digit = {
@@ -11,10 +18,12 @@ site_type_to_digit = {
     SpliceSiteType.ACCEPTOR: "3",
 }
 
+
 digit_to_site_type = {
     "5": SpliceSiteType.DONOR,
     "3": SpliceSiteType.ACCEPTOR,
 }
+
 
 def splice_site_key(ss: SpliceSite):
     return (ss.seqname, ss.coord, ss.strand, ss.type)
@@ -72,6 +81,18 @@ class RawEvent:
         digest = hashlib.sha256(serialized.encode("utf-8")).digest()
         return digest[:16].hex()
 
+
+def _cassette_exon_to_event(ce: CassetteExon) -> RawEvent:
+    boundaries = sorted([ce.siteA, ce.siteD], key=splice_site_key)
+    return RawEvent(
+        boundaries[0],
+        boundaries[1],
+        (
+            (ce.siteA, ce.siteD),
+            (ce.siteA, ce.siteB, ce.siteC, ce.siteD),
+        )
+    )
+    
 
 @dataclass
 class EventFormatter:

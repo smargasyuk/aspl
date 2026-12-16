@@ -1,5 +1,6 @@
-from aspl.events_generic import RawEvent, EventFormatter
-from aspl.events import SpliceSite, SpliceSiteType, Strand
+from aspl.events_generic import RawEvent, EventFormatter, _cassette_exon_to_event
+from aspl.events import SpliceSite, SpliceSiteType, Strand, CassetteExon
+from aspl.formatters import UnderscoreSeparated
 from dataclasses import replace
 
 
@@ -49,3 +50,10 @@ def test_event_id():
     e1 = test_event
     true_event_id = 'f70bd9fa71ef201a2b48c403a2607124'
     assert e1.event_id == true_event_id
+
+
+def test_ce_conversion():
+    e1 = test_event
+    ufmt = UnderscoreSeparated()
+    ce = ufmt.parse('chrX_276394_281482_281684_284167_+', CassetteExon)
+    assert _cassette_exon_to_event(ce) == e1

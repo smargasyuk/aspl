@@ -105,6 +105,7 @@ class PyLiftOverMapper(Mapper):
         return PyLiftOverMapper(chain_file)
 
 
+# TODO: Currently returns only one-to-one reciprocal hits
 @dataclasses.dataclass
 class ReciprocalBestHitMapper(Mapper):
     c1: ChainFile
