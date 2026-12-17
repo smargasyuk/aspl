@@ -94,3 +94,15 @@ def test_ce_conversion():
     ufmt = UnderscoreSeparated()
     ce = ufmt.parse("chrX_276394_281482_281684_284167_+", CassetteExon)
     assert _cassette_exon_to_event(ce) == e1
+
+
+def test_ce_conversion_minus():
+    fmt = EventFormatter()
+    e2_str = (
+        "chrX\t276394\t284167\t-\t2\t53:5353\t284167,276394:284167,281684,281482,276394"
+    )
+    e2 = fmt.parse(e2_str)
+
+    ufmt = UnderscoreSeparated()
+    ce = ufmt.parse("chrX_276394_281482_281684_284167_-", CassetteExon)
+    assert _cassette_exon_to_event(ce) == e2

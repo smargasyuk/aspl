@@ -42,12 +42,16 @@ class RawEvent:
     def __post_init__(self):
         if not self.paths:
             raise ValueError("An event must contain at least one path")
+        if self.node1.coord > self.node2.coord:
+            raise ValueError("node1 must have the lower coordinate (node1 <= node2)")
 
         for path in self.paths:
             if len(path) < 2:
                 raise ValueError("A path must contain at least two splice sites")
-
-            if path[0] != self.node1 or path[-1] != self.node2:
+            if path[0] not in (self.node1, self.node2) or path[-1] not in (
+                self.node1,
+                self.node2,
+            ):
                 raise ValueError("All paths must share event boundaries")
 
         canonical_paths = tuple(sorted(set(self.paths), key=path_key))
@@ -135,7 +139,14 @@ class EventFormatter:
             ):
                 path.append(SpliceSite(seqname, path_coord, strand, path_site_type))
             paths.append(tuple(path))
-        return RawEvent(paths[0][0], paths[0][-1], tuple(paths))
+
+        # The coordinate columns from the table are not used; the boundaries are extracted from paths instead
+        sorted_path0_boundaries = sorted(
+            [paths[0][0], paths[0][-1]], key=splice_site_key
+        )
+        return RawEvent(
+            sorted_path0_boundaries[0], sorted_path0_boundaries[1], tuple(paths)
+        )
 
     def parse(self, as_event_str: str) -> RawEvent:
         fields = as_event_str.split(self.separator)
