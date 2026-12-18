@@ -1,4 +1,4 @@
-from aspl.events_generic import RawEvent, EventFormatter, _cassette_exon_to_event
+from aspl.events_generic import RawEvent, EventFormatter, cassette_exon_to_event
 from aspl.events import SpliceSite, SpliceSiteType, Strand, CassetteExon
 from aspl.formatters import UnderscoreSeparated
 from dataclasses import replace
@@ -93,7 +93,7 @@ def test_ce_conversion():
     e1 = test_event
     ufmt = UnderscoreSeparated()
     ce = ufmt.parse("chrX_276394_281482_281684_284167_+", CassetteExon)
-    assert _cassette_exon_to_event(ce) == e1
+    assert cassette_exon_to_event(ce) == e1
 
 
 def test_ce_conversion_minus():
@@ -105,4 +105,4 @@ def test_ce_conversion_minus():
 
     ufmt = UnderscoreSeparated()
     ce = ufmt.parse("chrX_276394_281482_281684_284167_-", CassetteExon)
-    assert _cassette_exon_to_event(ce) == e2
+    assert cassette_exon_to_event(ce) == e2

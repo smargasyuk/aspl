@@ -1,7 +1,10 @@
+from os import sep
+
 from .events import CassetteExon, SpliceJunction, SpliceSite, Exon
 from .events import Strand, CoordinateSystem, SpliceSiteType
 from .transcripts import Transcript
-from dataclasses import dataclass
+from .events_generic import EventFormatter, RawEvent, cassette_exon_to_event
+from dataclasses import dataclass, field
 from typing import TypeVar, cast
 import itertools
 
@@ -163,3 +166,24 @@ class Bed12Formatter:
                 )
             case _:
                 raise NotImplementedError
+
+
+@dataclass
+class AutoEventFormatter:
+    ce_formatter: UnderscoreSeparated = field(default_factory=UnderscoreSeparated)
+    re_formatter: EventFormatter = field(
+        default_factory=lambda: EventFormatter(separator="|")
+    )
+
+    def parse(self, event_id: str):
+        if event_id.startswith("Ev1:"):
+            return self.re_formatter.parse(event_id.lstrip("Ev1:"))
+        elif event_id.startswith("CE:"):
+            return cassette_exon_to_event(
+                self.ce_formatter.parse(event_id.lstrip("CE:"), CassetteExon)
+            )
+        else:
+            raise NotImplementedError
+
+    def format(self, event: RawEvent) -> str:
+        return "Ev1:" + self.re_formatter.format(event)

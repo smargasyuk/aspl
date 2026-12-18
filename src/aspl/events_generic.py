@@ -87,7 +87,7 @@ class RawEvent:
         return cls(sorted_path0_boundaries[0], sorted_path0_boundaries[1], tuple(paths))
 
 
-def _cassette_exon_to_event(ce: CassetteExon) -> RawEvent:
+def cassette_exon_to_event(ce: CassetteExon) -> RawEvent:
     boundaries = sorted([ce.siteA, ce.siteD], key=splice_site_key)
     return RawEvent(
         boundaries[0],

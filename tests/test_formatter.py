@@ -1,6 +1,7 @@
 from aspl.events import CassetteExon, SpliceJunction, SpliceSite, CoordinateSystem, Exon
 from aspl.transcripts import Transcript
-from aspl.formatters import UnderscoreSeparated
+from aspl.formatters import UnderscoreSeparated, AutoEventFormatter
+from aspl.events_generic import cassette_exon_to_event
 
 test_ce = "chr1_10_20_30_40_-"
 formatter = UnderscoreSeparated()
@@ -50,3 +51,18 @@ def test_transcript():
 def test_exon():
     e1 = "chr7_127228465_127228619_-"
     assert e1 == formatter.format(formatter.parse(e1, Exon))
+
+
+def test_auto_event_formatter_ce():
+    e1 = "CE:" + test_ce
+    afmt = AutoEventFormatter()
+    assert afmt.parse(e1) == cassette_exon_to_event(
+        formatter.parse(test_ce, CassetteExon)
+    )
+    assert afmt.format(afmt.parse(e1)) == "Ev1:chr1|10|40|-|2|53:5353|40,10:40,30,20,10"
+
+
+def test_auto_event_formatter_roundtrip():
+    e1 = "Ev1:chr1|10|40|-|2|53:5353|40,10:40,30,20,10"
+    afmt = AutoEventFormatter()
+    assert afmt.format(afmt.parse(e1)) == e1
