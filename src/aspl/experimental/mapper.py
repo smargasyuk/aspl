@@ -11,6 +11,7 @@ from ..events import (
     Exon,
     Strand,
 )
+from ..events_generic import RawEvent
 from ..transcripts import Transcript
 from ..formatters import UnderscoreSeparated
 from liftover import ChainFile, get_lifter
@@ -33,6 +34,14 @@ class Mapper(ABC):
             return None
         return mapped_event
 
+    def map_raw_event(self, raw_event: RawEvent) -> RawEvent | None:
+        mapped_ss = tuple(
+            tuple(self.map_splice_site(ss) for ss in path) for path in raw_event.paths
+        )
+        if any(mss is None for mpath in mapped_ss for mss in mpath):
+            return None
+        return RawEvent.from_paths(mapped_ss)
+
 
 @dataclasses.dataclass
 class SiteTableMapper(Mapper):
@@ -42,8 +51,14 @@ class SiteTableMapper(Mapper):
 
     @override
     def map_splice_site(self, ss: SpliceSite):
+        try:
+            mapped_ss = self.mapping[
+                dataclasses.replace(ss, type=SpliceSiteType.UNKNOWN)
+            ]
+        except KeyError:
+            return None
         return dataclasses.replace(
-            self.mapping[dataclasses.replace(ss, type=SpliceSiteType.UNKNOWN)],
+            mapped_ss,
             type=ss.type,
         )
 

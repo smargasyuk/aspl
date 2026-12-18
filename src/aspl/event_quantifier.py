@@ -8,7 +8,7 @@ ufmt = UnderscoreSeparated()
 
 class JunctionDatasetConnector(Protocol):
 
-    def get_junctions_counts(self, junction_id: list[str]) -> pl.DataFrame: ...
+    def get_junctions_counts(self, junction_ids: list[str]) -> pl.DataFrame: ...
 
 
 def get_junction_lists(event: RawEvent):

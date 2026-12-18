@@ -79,6 +79,13 @@ class RawEvent:
         digest = hashlib.sha256(serialized.encode("utf-8")).digest()
         return digest[:16].hex()
 
+    @classmethod
+    def from_paths(cls, paths: tuple[SpliceSitePath, ...]):
+        sorted_path0_boundaries = sorted(
+            [paths[0][0], paths[0][-1]], key=splice_site_key
+        )
+        return cls(sorted_path0_boundaries[0], sorted_path0_boundaries[1], tuple(paths))
+
 
 def _cassette_exon_to_event(ce: CassetteExon) -> RawEvent:
     boundaries = sorted([ce.siteA, ce.siteD], key=splice_site_key)
