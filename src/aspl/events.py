@@ -28,9 +28,10 @@ class PointCoordinate:
     strand: Strand
 
 
-# 0-based, right-half-open BED-like coordinates internally
 @dataclass(frozen=True)
 class IntervalCoordinate:
+    """A genomic interval in BED-like coordinates (0-based, right-half-open)"""
+
     seqname: str
     seqStart: int
     seqEnd: int
@@ -51,15 +52,6 @@ class SpliceSite(PointCoordinate):
     def is_valid(self):
         return True
 
-    def __lt__(self, other: "SpliceSite"):
-        if not isinstance(other, SpliceSite):
-            return NotImplemented
-        if (self.seqname != other.seqname) | (self.strand != other.strand):
-            return NotImplemented
-        if self.strand == Strand.PLUS:
-            return self.coord < other.coord
-        return self.coord > other.coord
-
 
 class SplicingSubPath(ABC):
     splice_site_types: ClassVar[list[SpliceSiteType]] = []
@@ -67,7 +59,8 @@ class SplicingSubPath(ABC):
     @property
     @abstractmethod
     def splice_sites(self) -> list[SpliceSite]:
-        pass
+        """Return splice sites in transcript order."""
+        ...
 
     @classmethod
     def from_splice_sites(cls, splice_sites: list[SpliceSite]) -> Self:
@@ -92,6 +85,7 @@ class SplicingSubPath(ABC):
         return result
 
     def get_sites_sorted_by_coordinate(self):
+        """Return splice sites sorted by genomic coordinate."""
         sites = self.splice_sites
         if sites[0].strand == Strand.MINUS:
             sites = sites[::-1]

@@ -1,6 +1,6 @@
 from aspl.events import CassetteExon, SpliceJunction, SpliceSite, CoordinateSystem, Exon
 from aspl.transcripts import Transcript
-from aspl.formatters import UnderscoreSeparated, AutoEventFormatter
+from aspl.formatters import UnderscoreSeparated, AutoEventFormatter, Bed12Formatter
 from aspl.events_generic import cassette_exon_to_event
 
 test_ce = "chr1_10_20_30_40_-"
@@ -66,3 +66,26 @@ def test_auto_event_formatter_roundtrip():
     e1 = "Ev1:chr1|10|40|-|2|53:5353|40,10:40,30,20,10"
     afmt = AutoEventFormatter()
     assert afmt.format(afmt.parse(e1)) == e1
+
+def test_bfmt_ce():
+    ufmt = UnderscoreSeparated()
+    bfmt = Bed12Formatter()
+
+    assert bfmt.format(ufmt.parse(test_ce, CassetteExon)) == 'chr1\t7\t42\tchr1_10_20_30_40_-\t0\t-\t7\t42\t0,0,0\t3\t3,11,3\t0,12,32'
+
+
+def test_bfmt_sj():
+    ufmt = UnderscoreSeparated()
+    bfmt = Bed12Formatter()
+
+    e1 = ufmt.parse(test_ce, CassetteExon)
+    sj = SpliceJunction(e1.siteA, e1.siteD)
+    assert bfmt.format(sj) == 'chr1\t7\t42\tchr1_10_40_-\t0\t-\t7\t42\t0,0,0\t2\t3,3\t0,32'
+
+def test_bfmt_exon():
+    ufmt = UnderscoreSeparated()
+    bfmt = Bed12Formatter()
+
+    e1 = ufmt.parse(test_ce, CassetteExon)
+    sj = Exon(e1.siteB, e1.siteC)
+    assert bfmt.format(sj) == 'chr1\t19\t30\tchr1_20_30_-\t0\t-\t19\t30\t0,0,0\t1\t11\t0'
