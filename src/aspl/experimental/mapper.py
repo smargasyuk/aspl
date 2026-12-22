@@ -1,9 +1,8 @@
-from calendar import c
 import dataclasses
 from abc import ABC, abstractmethod
 from typing import TypeVar, override
 import polars as pl
-from .events import (
+from ..events import (
     SpliceSite,
     SpliceJunction,
     CassetteExon,
@@ -12,8 +11,9 @@ from .events import (
     Exon,
     Strand,
 )
-from .transcripts import Transcript
-from .formatters import UnderscoreSeparated
+from ..events_generic import RawEvent
+from ..transcripts import Transcript
+from ..formatters import UnderscoreSeparated
 from liftover import ChainFile, get_lifter
 
 T = TypeVar("T", CassetteExon, SpliceJunction, Exon, Transcript)
@@ -34,6 +34,14 @@ class Mapper(ABC):
             return None
         return mapped_event
 
+    def map_raw_event(self, raw_event: RawEvent) -> RawEvent | None:
+        mapped_ss = tuple(
+            tuple(self.map_splice_site(ss) for ss in path) for path in raw_event.paths
+        )
+        if any(mss is None for mpath in mapped_ss for mss in mpath):
+            return None
+        return RawEvent.from_paths(mapped_ss)
+
 
 @dataclasses.dataclass
 class SiteTableMapper(Mapper):
@@ -43,8 +51,14 @@ class SiteTableMapper(Mapper):
 
     @override
     def map_splice_site(self, ss: SpliceSite):
+        try:
+            mapped_ss = self.mapping[
+                dataclasses.replace(ss, type=SpliceSiteType.UNKNOWN)
+            ]
+        except KeyError:
+            return None
         return dataclasses.replace(
-            self.mapping[dataclasses.replace(ss, type=SpliceSiteType.UNKNOWN)],
+            mapped_ss,
             type=ss.type,
         )
 
@@ -106,6 +120,7 @@ class PyLiftOverMapper(Mapper):
         return PyLiftOverMapper(chain_file)
 
 
+# TODO: Currently returns only one-to-one reciprocal hits
 @dataclasses.dataclass
 class ReciprocalBestHitMapper(Mapper):
     c1: ChainFile

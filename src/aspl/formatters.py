@@ -1,8 +1,18 @@
+from os import sep
+
 from .events import CassetteExon, SpliceJunction, SpliceSite, Exon
 from .events import Strand, CoordinateSystem, SpliceSiteType
-from .transcripts import Transcript
-from dataclasses import dataclass
+from .transcripts import Transcript, get_windows
+from .events_generic import (
+    EventFormatter,
+    RawEvent,
+    SpliceSitePath,
+    cassette_exon_to_event,
+    splice_site_key,
+)
+from dataclasses import dataclass, field, replace
 from typing import TypeVar, cast
+from collections.abc import Sequence
 import itertools
 
 T = TypeVar("T", CassetteExon, SpliceJunction, SpliceSite, Exon, Transcript)
@@ -16,7 +26,8 @@ class UnderscoreSeparated:
     def format(
         self, value: CassetteExon | SpliceJunction | SpliceSite | Exon | Transcript
     ) -> str:
-        assert value.is_valid()
+        if not value.is_valid():
+            raise ValueError("Event must be valid")
         sites = value.get_sites_sorted_by_coordinate()
         coords = [site.coord for site in sites]
         # add proper checks?
@@ -75,55 +86,82 @@ class UnderscoreSeparated:
 
 @dataclass
 class Bed12Formatter:
-    intron_flanks_lenght: int = 3
+    intron_flanks_length: int = 3
     BED12TEMPLATE = "{chrom}\t{chromStart}\t{chromEnd}\t{name}\t{score}\t{strand}\t{thickStart}\t{thickEnd}\t{itemRgb}\t{blockCount}\t{blockSizes}\t{blockStarts}"
     name_formatter = UnderscoreSeparated()
 
+    def _format_paired_ss_path(self, sites: Sequence[SpliceSite]):
+        """Format splice sites into BED12 record.
+
+        Assumes ``sites`` are sorted by genomic coordinate and contain proper sequence of exons.
+        """
+        start_coord = sites[0].coord - 1
+        end_coord = sites[-1].coord
+
+        block_count = 0
+        block_starts = []
+        block_sizes = []
+        for s1, s2 in get_windows(sites, 2, 2):
+            block_count += 1
+            block_starts.append(str(s1.coord - start_coord - 1))
+            block_sizes.append(str(s2.coord - s1.coord + 1))
+        return dict(
+            chrom=sites[0].seqname,
+            chromStart=start_coord,
+            chromEnd=end_coord,
+            name=".",
+            score="0",
+            strand=sites[0].strand,
+            thickStart=start_coord,
+            thickEnd=end_coord,
+            itemRgb="0,0,0",
+            blockCount=block_count,
+            blockSizes=",".join(block_sizes),
+            blockStarts=",".join(block_starts),
+        )
+
+    def _format_ss_path(self, sites: Sequence[SpliceSite]):
+        """Format splice sites into BED12 record.
+
+        Assumes ``sites`` are in transcript order.
+        """
+        sites = list(sites)
+        if not sites:
+            raise ValueError("sites must not be empty")
+        if sites[0].type != SpliceSiteType.ACCEPTOR:
+            new_site_coord = (
+                sites[0].coord - (self.intron_flanks_length - 1)
+                if sites[0].strand == Strand.PLUS
+                else sites[0].coord + (self.intron_flanks_length - 1)
+            )
+            sites = [
+                replace(sites[0], coord=new_site_coord, type=SpliceSiteType.ACCEPTOR)
+            ] + sites
+        if sites[-1].type != SpliceSiteType.DONOR:
+            new_site_coord = (
+                sites[-1].coord + (self.intron_flanks_length - 1)
+                if sites[-1].strand == Strand.PLUS
+                else sites[-1].coord - (self.intron_flanks_length - 1)
+            )
+            sites = sites + [
+                replace(sites[-1], coord=new_site_coord, type=SpliceSiteType.DONOR)
+            ]
+        return self._format_paired_ss_path(sorted(sites, key=splice_site_key))
+
     def format(
         self,
-        value: CassetteExon | SpliceJunction | SpliceSite | Exon,
-        name: str = None,
+        value: (
+            CassetteExon
+            | SpliceJunction
+            | SpliceSite
+            | Exon
+            | Transcript
+            | SpliceSitePath
+        ),
+        name: str | None = None,
         color: str = "0,0,0",
     ) -> str:
         match value:
-            case CassetteExon():
-                name = name if name is not None else self.name_formatter.format(value)
-                sites = value.get_sites_sorted_by_coordinate()
-                start_coord = sites[0].coord - self.intron_flanks_lenght
-                end_coord = sites[-1].coord + self.intron_flanks_lenght - 1
-                return self.BED12TEMPLATE.format(
-                    chrom=sites[0].seqname,
-                    chromStart=start_coord,
-                    chromEnd=end_coord,
-                    name=name,
-                    score="0",
-                    strand=sites[0].strand,
-                    thickStart=start_coord,
-                    thickEnd=end_coord,
-                    itemRgb=color,
-                    blockCount=3,
-                    blockSizes=f"{self.intron_flanks_lenght},{sites[2].coord - sites[1].coord + 1},{self.intron_flanks_lenght}",
-                    blockStarts=f"0,{sites[1].coord - sites[0].coord + self.intron_flanks_lenght - 1},{sites[3].coord - sites[0].coord + self.intron_flanks_lenght - 1}",
-                )
-            case SpliceJunction():
-                name = name if name is not None else self.name_formatter.format(value)
-                sites = value.get_sites_sorted_by_coordinate()
-                start_coord = sites[0].coord - self.intron_flanks_lenght
-                end_coord = sites[-1].coord + self.intron_flanks_lenght - 1
-                return self.BED12TEMPLATE.format(
-                    chrom=sites[0].seqname,
-                    chromStart=start_coord,
-                    chromEnd=end_coord,
-                    name=name,
-                    score="0",
-                    strand=sites[0].strand,
-                    thickStart=start_coord,
-                    thickEnd=end_coord,
-                    itemRgb=color,
-                    blockCount=2,
-                    blockSizes=f"{self.intron_flanks_lenght},{self.intron_flanks_lenght}",
-                    blockStarts=f"0,{sites[-1].coord - sites[0].coord + self.intron_flanks_lenght - 1}",
-                )
             case SpliceSite():
                 name = name if name is not None else self.name_formatter.format(value)
                 start_coord = value.coord - 1
@@ -142,24 +180,40 @@ class Bed12Formatter:
                     blockSizes=f"1",
                     blockStarts=f"0",
                 )
-            case Exon():
+            case Exon() | SpliceJunction() | CassetteExon() | Transcript():
                 name = name if name is not None else self.name_formatter.format(value)
-                sites = value.get_sites_sorted_by_coordinate()
-                start_coord = sites[0].coord - 1
-                end_coord = sites[-1].coord
-                return self.BED12TEMPLATE.format(
-                    chrom=sites[0].seqname,
-                    chromStart=start_coord,
-                    chromEnd=end_coord,
-                    name=name,
-                    score="0",
-                    strand=sites[0].strand,
-                    thickStart=start_coord,
-                    thickEnd=end_coord,
-                    itemRgb=color,
-                    blockCount=1,
-                    blockSizes=f"{end_coord-start_coord}",
-                    blockStarts=f"0",
-                )
+                bed12_dict = self._format_ss_path(value.splice_sites) | {
+                    "name": name,
+                    "itemRgb": color,
+                }
+                return self.BED12TEMPLATE.format(**bed12_dict)
+            case tuple():
+                name = name if name is not None else "."
+                bed12_dict = self._format_ss_path(value) | {
+                    "name": name,
+                    "itemRgb": color,
+                }
+                return self.BED12TEMPLATE.format(**bed12_dict)
             case _:
                 raise NotImplementedError
+
+
+@dataclass
+class AutoEventFormatter:
+    ce_formatter: UnderscoreSeparated = field(default_factory=UnderscoreSeparated)
+    re_formatter: EventFormatter = field(
+        default_factory=lambda: EventFormatter(separator="|")
+    )
+
+    def parse(self, event_id: str):
+        if event_id.startswith("Ev1:"):
+            return self.re_formatter.parse(event_id.lstrip("Ev1:"))
+        elif event_id.startswith("CE:"):
+            return cassette_exon_to_event(
+                self.ce_formatter.parse(event_id.lstrip("CE:"), CassetteExon)
+            )
+        else:
+            raise NotImplementedError
+
+    def format(self, event: RawEvent) -> str:
+        return "Ev1:" + self.re_formatter.format(event)

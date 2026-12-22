@@ -47,11 +47,16 @@ def test_transcript_nice_translate():
     transcript = aspl.formatters.UnderscoreSeparated().parse(
         transcript_str, aspl.transcripts.Transcript
     )
-    transcript_coding_seq = seq_utils.translate_with_splice_marks(transcript, fasta)
+    # transcript_coding_seq = seq_utils.translate_with_splice_marks(transcript, fasta)
+    transcript_translatable = aspl.transcripts.TranslatableTranscript(
+        transcript.splice_sites, None, fasta
+    )
+    transcript_coding_seq = transcript_translatable.translate_with_splice_marks()
 
     print(transcript_coding_seq)
     transcript_n_exons = len(list(transcript.iter_exons()))
     count_capitals = lambda s: sum(1 for c in s if c.isupper())
+
     assert transcript_coding_seq.lower().startswith(
         "MATLSFVFLLLGAVSWPPASASGQEFWPGQSAADILSGAASRRRYLLYDVNPPEGFNLRR".lower()
     )
@@ -71,4 +76,9 @@ def test_poison_positive():
 
 def test_poison_star():
     seq = "aaaaGAaaaaAaaa*" + "ae" * 20 + "#aaa"
+    assert seq_utils.is_poison_by_50nt(seq)
+
+
+def test_poison_hash():
+    seq = "aaaaGAaaaaAaaa#" + "ae" * 20 + "#aaa"
     assert seq_utils.is_poison_by_50nt(seq)

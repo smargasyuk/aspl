@@ -1,4 +1,4 @@
-import pysam
+from pysam import FastaFile
 from Bio.Seq import translate
 from .events import (
     SpliceJunction,
@@ -8,7 +8,8 @@ from .events import (
     IntervalCoordinate,
     Exon,
 )
-from .transcripts import Transcript
+from collections.abc import Iterable
+import re
 
 COMPLEMENT = {"A": "T", "G": "C", "C": "G", "T": "A", "N": "N"}
 
@@ -17,7 +18,7 @@ def reverse_complement(seq: str):
     return "".join(COMPLEMENT[n] for n in seq)[::-1]
 
 
-def get_site_sequence(ss: SpliceSite, fa: pysam.FastaFile):
+def get_site_sequence(ss: SpliceSite, fa: FastaFile):
     to_complement = ss.strand == Strand.MINUS
 
     if (ss.type == SpliceSiteType.DONOR) != (ss.strand == Strand.MINUS):
@@ -31,20 +32,20 @@ def get_site_sequence(ss: SpliceSite, fa: pysam.FastaFile):
     return seq
 
 
-def get_junction_sequence(ss: SpliceJunction, fa: pysam.FastaFile):
+def get_junction_sequence(ss: SpliceJunction, fa: FastaFile):
     return get_site_sequence(ss.donor_site, fa) + get_site_sequence(
         ss.acceptor_site, fa
     )
 
 
-def get_interval_sequence(ic: IntervalCoordinate, fa: pysam.FastaFile):
+def get_interval_sequence(ic: IntervalCoordinate, fa: FastaFile):
     seq = fa.fetch(ic.seqname, ic.seqStart, ic.seqEnd).upper()
     if ic.strand == Strand.MINUS:
         seq = reverse_complement(seq)
     return seq
 
 
-def get_sequence(el: SpliceJunction | Exon, fa: pysam.FastaFile):
+def get_sequence(el: SpliceJunction | Exon, fa: FastaFile):
     return get_interval_sequence(el.get_interval(), fa)
 
 
@@ -82,14 +83,14 @@ def _lower_first_and_last(s):
     return _lower_w_star(s[0]) + s[1:-1] + _lower_w_star(s[-1])
 
 
-def translate_with_splice_marks(t: Transcript, fa: pysam.FastaFile) -> str:
+def translate_with_splice_marks(exons: Iterable[Exon], fa: FastaFile) -> str:
     """
     Translates transcript to protein, converting amino acids
     at splice junctions to uppercase.
     """
     translated = ""
     nt_leftover = ""
-    for e in t.iter_exons():
+    for e in exons:
         exon_seq = get_sequence(e, fa)
         exon_translated, nt_leftover = _translate_exon_with_splice_marks(
             exon_seq, nt_leftover
@@ -108,7 +109,8 @@ def _last_uppercase(s):
 
 
 def is_poison_by_50nt(translation_with_splice_marks: str):
-    end_position = translation_with_splice_marks.find("*")
+    match = re.search(r"[*#]", translation_with_splice_marks)
+    end_position = match.start() if match else -1
     if end_position == -1:
         return False
     last_splice_position = _last_uppercase(translation_with_splice_marks)
