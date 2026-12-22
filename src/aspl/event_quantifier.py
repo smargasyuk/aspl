@@ -1,4 +1,5 @@
 from typing import Protocol
+from dataclasses import dataclass
 import polars as pl
 from .events_generic import RawEvent, get_junctions_from_path
 from .formatters import UnderscoreSeparated
@@ -9,6 +10,31 @@ ufmt = UnderscoreSeparated()
 class JunctionDatasetConnector(Protocol):
 
     def get_junctions_counts(self, junction_ids: list[str]) -> pl.DataFrame: ...
+
+
+JUNCTION_COUNTS_COLUMNS = ("junction_id", "fname", "total_count")
+
+
+def validate_junction_counts_schema(df: pl.DataFrame) -> None:
+    missing = set(JUNCTION_COUNTS_COLUMNS) - set(df.columns)
+    if missing:
+        raise ValueError(
+            f"Junction counts table is missing required columns: {sorted(missing)}; "
+            f"expected at least {list(JUNCTION_COUNTS_COLUMNS)}"
+        )
+
+
+@dataclass(frozen=True)
+class TableJunctionConnector:
+    """JunctionDatasetConnector backed by an in-memory polars table with columns: junction_id, fname, total_count."""
+
+    table: pl.DataFrame
+
+    def __post_init__(self):
+        validate_junction_counts_schema(self.table)
+
+    def get_junctions_counts(self, junction_ids: list[str]) -> pl.DataFrame:
+        return self.table.filter(pl.col("junction_id").is_in(junction_ids))
 
 
 def get_junction_lists(event: RawEvent):
